@@ -41,7 +41,7 @@ function doGet(e) {
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (err) { return json({ ok: false, error: 'mensaje inválido' }); }
-  const admin = ['despegar', 'repetir', 'pausar', 'terminar', 'config', 'quitar', 'reiniciar'];
+  const admin = ['despegar', 'repetir', 'pausar', 'terminar', 'config', 'mejora', 'quitar', 'reiniciar'];
   const esAdmin = b.clave === CLAVE_FACILITADOR;
   if (admin.indexOf(b.accion) >= 0 && !esAdmin) return json({ ok: false, error: 'clave' });
   if (admin.indexOf(b.accion) < 0 && !idValido(b.id)) return json({ ok: false, error: 'identificador inválido' });
@@ -76,10 +76,25 @@ function doPost(e) {
         guardarEstado(est);
         break;
       }
-      case 'ajuste': {
-        if (!buscarFila('participantes', b.id)) return json({ ok: false, error: 'Súbete a la nave primero.' });
-        if (est.fase !== 'analisis') return json({ ok: false, error: 'El ajuste se escribe al terminar la ronda.' });
-        est.ajustes[est.ronda] = texto(b.texto, 400);
+      case 'mejora': {
+        if (est.fase !== 'lobby' && est.fase !== 'analisis') return json({ ok: false, error: 'Las mejoras se anotan entre rondas.' });
+        const r = est.fase === 'analisis' ? est.ronda + 1 : est.ronda;
+        if (r > TOTAL_RONDAS) return json({ ok: false, error: 'La misión ya terminó.' });
+        if (b.op === 'del') {
+          est.mejoras = est.mejoras.filter(function (m) { return m.id !== b.mid; });
+        } else {
+          const t = texto(b.texto, 120);
+          if (!t) return json({ ok: false, error: 'Escribe la mejora.' });
+          if (est.mejoras.filter(function (m) { return m.r === r; }).length >= 8) return json({ ok: false, error: 'Máximo 8 mejoras por ronda.' });
+          if (est.mejoras.length >= 30) return json({ ok: false, error: 'Ya hay demasiadas mejoras en la lista.' });
+          est.mejoras.push({ id: Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), r: r, t: t, ok: false });
+        }
+        guardarEstado(est);
+        break;
+      }
+      case 'marcar': {
+        if (!esAdmin && !buscarFila('participantes', b.id)) return json({ ok: false, error: 'Súbete a la nave primero.' });
+        est.mejoras.forEach(function (m) { if (m.id === b.mid) m.ok = !!b.ok; });
         guardarEstado(est);
         break;
       }
@@ -187,7 +202,7 @@ function doPost(e) {
 
 /* ---------- estado ---------- */
 function estadoBase() {
-  return { fase: 'lobby', ronda: 1, total: TOTAL_RONDAS, maxSeg: 300, metas: { 1: { modo: 'nivel', valor: 3, por: 'sugerida' } }, resultados: {}, ajustes: {}, jugadores: [], corte: null, pausas: [], ritmo: 1, inv: false };
+  return { fase: 'lobby', ronda: 1, total: TOTAL_RONDAS, maxSeg: 300, metas: { 1: { modo: 'nivel', valor: 3, por: 'sugerida' } }, resultados: {}, mejoras: [], jugadores: [], corte: null, pausas: [], ritmo: 1, inv: false };
 }
 function enPausa(est) { const p = est.pausas || []; return p.length > 0 && p[p.length - 1].h == null; }
 // Tiempo de juego transcurrido (ms) descontando las pausas.

@@ -222,6 +222,29 @@ body[data-grietas="2"] #grietas .g2,body[data-grietas="3"] #grietas .g2,body[dat
 .opc{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .opc select{width:auto}
 @media (prefers-reduced-motion:reduce){.estrellas{animation:none}}
+
+/* ===== Mejoras del equipo (lista en la esquina) ===== */
+.top{position:relative}
+#mejoras .caja{display:none;position:absolute;right:0;top:calc(100% + 8px);width:min(92vw,330px);z-index:30;max-height:60vh;overflow:auto;
+  background:linear-gradient(180deg,#131f42,#0b1330);border:1px solid var(--cian);border-radius:12px;padding:12px;box-shadow:0 10px 30px #000c;text-align:left}
+#mejoras.abierto .caja{display:block}
+#mejoras .chip-mej{cursor:pointer;color:var(--cian);border-color:#2f6a85}
+#mejoras .chip-mej.nuevo{animation:led 1s steps(2) 4}
+#mejoras h3{margin-bottom:8px}
+#mejoras .grupo{margin-top:8px}
+#mejoras .grupo>b{font-family:var(--display);font-size:14px;color:var(--suave)}
+#mejoras .grupo.actual>b{color:var(--cian)}
+#mejoras label.mej{display:flex;gap:9px;align-items:flex-start;padding:6px 0;font-size:15px;line-height:1.3;color:var(--texto);font-weight:500;cursor:pointer}
+#mejoras label.mej input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--cian);flex:none}
+#mejoras label.mej.hecha span{text-decoration:line-through;color:var(--suave)}
+@media (min-width:1100px){
+  #mejoras .chip-mej{display:none}
+  #mejoras .caja{display:block;position:fixed;left:24px;top:96px;right:auto;width:270px;z-index:6}
+}
+.mej-item{background:#0a1226;border:1px solid var(--borde);border-radius:8px;padding:6px 6px 6px 10px;flex-wrap:nowrap}
+.mej-item .sp{font-weight:600}
+.mej-form{display:flex;gap:8px}
+.mej-lista{display:flex;flex-direction:column;gap:6px}
 </style>
 </head>
 <body>
@@ -236,7 +259,7 @@ body[data-grietas="2"] #grietas .g2,body[data-grietas="3"] #grietas .g2,body[dat
 <div class="app">
   <header class="top">
     <h1>Equipo espacial</h1>
-    <div class="fila"><span class="pill" id="p-nombre" hidden></span><span class="pill" id="p-conn"><i></i><span>Conectando</span></span></div>
+    <div class="fila"><span class="pill" id="p-nombre" hidden></span><span class="pill" id="p-conn"><i></i><span>Conectando</span></span><div id="mejoras" hidden></div></div>
   </header>
   <div class="aviso nueva" id="nueva" hidden>Hay una versión nueva del juego. <button class="btn chico" type="button" id="recargar">Recargar ahora</button></div>
   <div class="aviso" id="sin-api" hidden>Falta conectar el juego con la hoja de Google. Pega la URL del Apps Script (termina en /exec) en la constante API_URL de index.html.</div>
@@ -258,7 +281,7 @@ body[data-grietas="2"] #grietas .g2,body[data-grietas="3"] #grietas .g2,body[dat
 "use strict";
 const M=window.Motor;
 const $=s=>document.querySelector(s);
-const APP_VERSION='2026-12-07.2';
+const APP_VERSION='2026-12-07.3';
 const TOTAL=3;
 
 /* ===== CONFIGURACIÓN: pega aquí la URL de tu Apps Script (termina en /exec) ===== */
@@ -340,7 +363,7 @@ function est(){
     maxSeg:num(e.maxSeg,300),
     metas:e.metas&&typeof e.metas==='object'?e.metas:{},
     resultados:e.resultados&&typeof e.resultados==='object'?e.resultados:{},
-    ajustes:e.ajustes&&typeof e.ajustes==='object'?e.ajustes:{},
+    mejoras:Array.isArray(e.mejoras)?e.mejoras.filter(m=>m&&typeof m.id==='string'&&typeof m.t==='string'&&Number.isInteger(m.r)).map(m=>({id:m.id,r:m.r,t:m.t.slice(0,120),ok:!!m.ok})):[],
     jugadores:Array.isArray(e.jugadores)?e.jugadores.filter(x=>typeof x==='string'):[],
     ritmo:e.ritmo===1.5||e.ritmo===2.5?e.ritmo:1,inv:!!e.inv,
     pausas:Array.isArray(e.pausas)?e.pausas.filter(x=>x&&typeof x.d==='number'):[],
@@ -462,7 +485,7 @@ function mostrar(vista,sig,build){
   const cont=$('#vista');
   const act=document.activeElement;
   if(S.vistaKey===vista&&S.vistaSig===sig) return;
-  if(S.vistaKey===vista&&act&&act.tagName==='TEXTAREA'&&cont.contains(act)&&vista==='puente') return; // no pisar lo que se está escribiendo
+  if(S.vistaKey===vista&&act&&(act.tagName==='TEXTAREA'||act.tagName==='INPUT')&&cont.contains(act)&&vista==='puente') return; // no pisar lo que se está escribiendo
   S.vistaKey=vista;S.vistaSig=sig;
   const n=build();
   llenar(cont,n);
@@ -477,6 +500,7 @@ function render(){
   const pn=$('#p-nombre');pn.hidden=!sentado();if(sentado()) pn.textContent=nombreDe(S.me);
   $('#sin-api').hidden=!!apiUrl();
   renderFac();
+  renderMejoras(est());
   if(est().fase!=='jugando') efectos(100,false);
   if(!S.loaded){mostrar('cargando','x',()=>el('div',{class:'card'},el('p',{text:'Conectando con la nave…'})));return;}
   const e=est();
@@ -491,7 +515,7 @@ function render(){
 }
 
 function vistaUnirse(){
-  mostrar('unirse','u',()=>{
+  mostrar('unirse','u'+S.owner,()=>{
     const inp=el('input',{type:'text',maxlength:'30',placeholder:'Tu nombre',autocomplete:'given-name','aria-label':'Tu nombre'});
     const enviarNombre=()=>{const n=inp.value.trim();if(!n) return inp.focus();enviar({accion:'unirse',nombre:n}).catch(errEscritura);};
     inp.addEventListener('keydown',ev=>{if(ev.key==='Enter')enviarNombre();});
@@ -530,7 +554,7 @@ function editorMeta(r,editable){
 
 function vistaPuente(e){
   const trip=tripulantes();
-  const sig=JSON.stringify([e.fase,e.ronda,e.metas,e.resultados,e.ajustes,e.maxSeg,trip.map(t=>[t.id,t.nombre]),S.owner,S.me]);
+  const sig=JSON.stringify([e.fase,e.ronda,e.metas,e.resultados,e.maxSeg,trip.map(t=>[t.id,t.nombre]),S.owner,S.me]);
   mostrar('puente',sig,()=>{
     const cont=[];
     const puedeEditar=sentado()||S.owner;
@@ -551,15 +575,7 @@ function vistaPuente(e){
     if(res){
       cont.push(el('div',{class:'card'},el('h3',{text:'Cómo le fue a cada tripulante'}),tablaJugadores(res)));
     }
-    cont.push(el('div',{class:'card'},el('h3',{text:'Análisis del equipo'}),
-      el('p',{text:'¿Qué hicimos bien? ¿Qué se nos complicó? ¿Qué vamos a ajustar en la próxima ronda?'}),
-      (()=>{
-        const ta=el('textarea',{maxlength:'400',placeholder:'Nuestro ajuste para la próxima ronda…','aria-label':'Ajuste del equipo',disabled:!puedeEditar,value:e.ajustes[r]||''});
-        let t=null;const guardar=()=>{clearTimeout(t);if(ta.value!==(est().ajustes[r]||'')) enviar({accion:'ajuste',texto:ta.value}).catch(errEscritura);};
-        ta.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(guardar,900);});
-        ta.addEventListener('blur',guardar);
-        return ta;
-      })()));
+    if(r<TOTAL) cont.push(cardMejoras(r+1));
     if(r<TOTAL){
       cont.push(el('div',{class:'card'},el('h3',{text:'Meta de la ronda '+(r+1)}),editorMeta(r+1,puedeEditar),
         el('p',{class:'suave',text:S.owner?'Cuando estén listos, pulsa «Despegar ronda '+(r+1)+'».':'Facilitación dará el despegue de la ronda '+(r+1)+'.'})));
@@ -569,6 +585,63 @@ function vistaPuente(e){
     cont.push(el('div',{class:'card'},el('h3',{text:'Tripulación'}),lista));
     return cont;
   });
+  llenarListaMejoras(e);
+}
+
+
+/* ---------- mejoras del equipo ---------- */
+function cardMejoras(para){
+  const lista=el('div',{class:'mej-lista',id:'mej-lista'});
+  if(!S.owner){
+    return el('div',{class:'card'},el('h3',{text:'Mejoras para la ronda '+para}),lista,
+      el('p',{class:'suave',text:'Facilitación anota aquí lo que van a implementar. La lista queda a la vista en la esquina durante la ronda.'}));
+  }
+  const inp=el('input',{type:'text',maxlength:'120',placeholder:'Ej.: hablar por turnos y repetir la orden','aria-label':'Mejora que vamos a implementar'});
+  const agregar=()=>{
+    const t=inp.value.trim();if(!t) return inp.focus();
+    inp.value='';inp.focus();
+    enviar({accion:'mejora',op:'add',texto:t}).catch(e=>{inp.value=t;errEscritura(e);});
+  };
+  inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();agregar();}});
+  return el('div',{class:'card'},el('h3',{text:'Análisis del equipo'}),
+    el('p',{class:'suave',text:'Para conversar con el equipo: ¿Qué hicimos bien? ¿Qué se nos complicó?'}),
+    el('p',{text:'¿Qué mejoras vamos a implementar en la ronda '+para+'?'}),
+    el('div',{class:'mej-form'},inp,el('button',{class:'btn',type:'button',text:'Agregar',onclick:agregar})),
+    lista);
+}
+function llenarListaMejoras(e){
+  const cont=$('#mej-lista');if(!cont) return;
+  const para=e.fase==='analisis'?e.ronda+1:e.ronda;
+  const items=e.mejoras.filter(m=>m.r===para);
+  if(!items.length){llenar(cont,el('p',{class:'suave',text:S.owner?'Aún no hay mejoras anotadas.':'Aún no hay mejoras anotadas.'}));return;}
+  llenar(cont,items.map(m=>el('div',{class:'fila mej-item'},el('span',{class:'sp',text:m.t}),
+    S.owner?el('button',{class:'btn chico peligro',type:'button','aria-label':'Quitar mejora',text:'×',onclick:()=>accion({accion:'mejora',op:'del',mid:m.id},()=>{if(S.estado&&Array.isArray(S.estado.mejoras)) S.estado.mejoras=S.estado.mejoras.filter(x=>x.id!==m.id);})}):null)));
+}
+let mejSig='',mejConteo=0;
+function renderMejoras(e){
+  const w=$('#mejoras');
+  if(!e.mejoras.length||!S.loaded){w.hidden=true;return;}
+  w.hidden=false;
+  const activa=e.fase==='analisis'?e.ronda+1:e.ronda;
+  const sig=JSON.stringify([e.mejoras,activa,!!S.mejAbierto,!!(sentado()||S.owner)]);
+  if(sig===mejSig) return;
+  const nuevo=e.mejoras.length>mejConteo&&mejSig!=='';
+  mejSig=sig;mejConteo=e.mejoras.length;
+  const pend=e.mejoras.filter(m=>m.r===activa&&!m.ok).length,tot=e.mejoras.filter(m=>m.r===activa).length;
+  const puede=sentado()||S.owner;
+  const rondas=[...new Set(e.mejoras.map(m=>m.r))].sort((a,b)=>a-b);
+  const chip=el('button',{class:'pill chip-mej'+(nuevo?' nuevo':''),type:'button','aria-expanded':String(!!S.mejAbierto),onclick:()=>{S.mejAbierto=!S.mejAbierto;mejSig='';renderMejoras(est());}},
+    'Mejoras '+(tot?(tot-pend)+'/'+tot:e.mejoras.length));
+  const caja=el('div',{class:'caja',role:'region','aria-label':'Mejoras del equipo'},el('h3',{text:'Mejoras del equipo'}),
+    rondas.map(r=>el('div',{class:'grupo'+(r===activa?' actual':'')},el('b',{text:'Ronda '+r+(r===activa?' · en curso':'')}),
+      e.mejoras.filter(m=>m.r===r).map(m=>{
+        const cb=el('input',{type:'checkbox',checked:m.ok,disabled:!puede,onchange:()=>{
+          if(S.estado&&Array.isArray(S.estado.mejoras)){const x=S.estado.mejoras.find(y=>y.id===m.id);if(x) x.ok=cb.checked;}
+          mejSig='';enviar({accion:'marcar',mid:m.id,ok:cb.checked}).catch(errEscritura);}});
+        return el('label',{class:'mej'+(m.ok?' hecha':'')},cb,el('span',{text:m.t}));
+      }))));
+  w.className=S.mejAbierto?'abierto':'';
+  llenar(w,chip,caja);
 }
 
 function vistaResultado(r,res,m){
@@ -593,7 +666,7 @@ function tablaJugadores(res){
 }
 function resumenFinal(e){
   const rondas=[];
-  for(let r=1;r<=TOTAL;r++){const res=e.resultados[r];if(res) rondas.push({r,res,m:metaDe(r),aj:e.ajustes[r]||''});}
+  for(let r=1;r<=TOTAL;r++){const res=e.resultados[r];if(res) rondas.push({r,res,m:metaDe(r),mj:e.mejoras.filter(y=>y.r===r)});}
   const maxSegVista=Math.max(60,...rondas.map(x=>x.res.fin/1000),e.maxSeg);
   const logradas=rondas.filter(x=>M.metaLograda(x.m,x.res)).length;
   const barras=rondas.map(x=>{
@@ -603,13 +676,13 @@ function resumenFinal(e){
       el('span',{class:'suave',text:mmss(x.res.fin)+' · niv. '+x.res.nivel}));
   });
   const texto=['Equipo espacial · resumen de la misión',
-    ...rondas.map(x=>'Ronda '+x.r+': meta '+metaTxt(x.m)+' → nivel '+x.res.nivel+', '+mmss(x.res.fin)+', órdenes '+x.res.cum+'/'+x.res.rec+(M.metaLograda(x.m,x.res)?' (meta alcanzada)':' (meta no alcanzada)')+(x.aj?'\n   Ajuste: '+x.aj:'')),
+    ...rondas.map(x=>'Ronda '+x.r+': meta '+metaTxt(x.m)+' → nivel '+x.res.nivel+', '+mmss(x.res.fin)+', órdenes '+x.res.cum+'/'+x.res.rec+(M.metaLograda(x.m,x.res)?' (meta alcanzada)':' (meta no alcanzada)')+(x.mj.length?'\n   Mejoras: '+x.mj.map(y=>(y.ok?'[x] ':'[ ] ')+y.t).join('; '):'')),
     'Metas alcanzadas: '+logradas+' de '+rondas.length].join('\n');
   return el('div',{class:'card'},el('h2',{text:'Resumen de la misión'}),
     el('p',{text:'Metas alcanzadas: '+logradas+' de '+rondas.length+'.'}),
     el('div',{class:'barras'},barras),
     el('p',{class:'suave',text:'La barra muestra cuánto resistieron; la marca ámbar es la meta de esa ronda.'}),
-    rondas.some(x=>x.aj)?el('div',null,el('h3',{text:'Ajustes que fueron probando'}),rondas.filter(x=>x.aj).map(x=>el('p',{text:'Ronda '+x.r+': '+x.aj}))):null,
+    rondas.some(x=>x.mj.length)?el('div',null,el('h3',{text:'Mejoras que fueron implementando'}),rondas.filter(x=>x.mj.length).map(x=>el('p',{text:'Ronda '+x.r+': '+x.mj.map(y=>y.t+(y.ok?' (hecha)':'')).join(' · ')}))):null,
     el('button',{class:'btn',type:'button',text:'Copiar resumen',onclick:()=>{(navigator.clipboard?navigator.clipboard.writeText(texto):Promise.reject()).then(()=>toast('Resumen copiado.'),()=>toast('No se pudo copiar. Selecciona el texto manualmente.'));}}));
 }
 
