@@ -41,7 +41,7 @@ function doGet(e) {
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (err) { return json({ ok: false, error: 'mensaje inválido' }); }
-  const admin = ['despegar', 'terminar', 'config', 'quitar', 'reiniciar'];
+  const admin = ['despegar', 'repetir', 'pausar', 'terminar', 'config', 'quitar', 'reiniciar'];
   const esAdmin = b.clave === CLAVE_FACILITADOR;
   if (admin.indexOf(b.accion) >= 0 && !esAdmin) return json({ ok: false, error: 'clave' });
   if (admin.indexOf(b.accion) < 0 && !idValido(b.id)) return json({ ok: false, error: 'identificador inválido' });
@@ -87,6 +87,8 @@ function doPost(e) {
         if (est.fase === 'jugando') return json({ ok: false, error: 'No se puede cambiar durante la ronda.' });
         const m = Math.round(Number(b.maxSeg));
         if (isFinite(m)) est.maxSeg = Math.min(420, Math.max(120, m));
+        if (b.ritmo !== undefined) { const r = Number(b.ritmo); est.ritmo = (r === 1.5 || r === 2.5) ? r : 1; }
+        if (b.inv !== undefined) est.inv = !!b.inv;
         guardarEstado(est);
         break;
       }
@@ -94,22 +96,29 @@ function doPost(e) {
         if (est.fase !== 'lobby' && est.fase !== 'analisis') return json({ ok: false, error: 'Ya hay una ronda en marcha.' });
         const r = est.fase === 'analisis' ? est.ronda + 1 : est.ronda;
         if (r > TOTAL_RONDAS) return json({ ok: false, error: 'La misión ya terminó. Reinicia para jugar de nuevo.' });
-        const ps = filas('participantes').sort(function (a, c) { return Number(a[2]) - Number(c[2]); }).slice(0, MAX_TRIPULANTES);
-        if (ps.length < 2) return json({ ok: false, error: 'Se necesitan al menos 2 tripulantes.' });
-        if (!est.metas[r]) est.metas[r] = { modo: 'nivel', valor: 3, por: 'Facilitación' };
-        vaciarHoja('acciones');
-        est.ronda = r;
-        est.fase = 'jugando';
-        est.semilla = 1 + Math.floor(Math.random() * 2000000000);
-        est.inicio = Date.now() + 7000;
-        est.jugadores = ps.map(function (f) { return String(f[0]); });
-        est.corte = null;
+        const err = iniciarRonda(est, r);
+        if (err) return json({ ok: false, error: err });
+        break;
+      }
+      case 'repetir': {
+        if (est.fase !== 'jugando' && est.fase !== 'analisis') return json({ ok: false, error: 'Primero despega la ronda.' });
+        delete est.resultados[est.ronda];
+        const err = iniciarRonda(est, est.ronda);
+        if (err) return json({ ok: false, error: err });
+        break;
+      }
+      case 'pausar': {
+        if (est.fase !== 'jugando') return json({ ok: false, error: 'No hay ronda en marcha.' });
+        const ps = est.pausas;
+        const ult = ps.length ? ps[ps.length - 1] : null;
+        if (ult && ult.h == null) ult.h = Date.now();
+        else { ps.push({ d: Date.now(), h: null }); if (ps.length > 60) ps.shift(); }
         guardarEstado(est);
         break;
       }
       case 'hecho': {
         rapido = true;
-        if (est.fase !== 'jugando' || est.jugadores.indexOf(b.id) < 0) return json({ ok: true, ignorado: true });
+        if (est.fase !== 'jugando' || est.jugadores.indexOf(b.id) < 0 || enPausa(est)) return json({ ok: true, ignorado: true });
         if (typeof b.ctrl !== 'string' || !/^[bis]\d{1,2}$/.test(b.ctrl)) return json({ ok: false, error: 'control inválido' });
         const val = String(b.val).slice(0, 3);
         const ahora = Date.now();
@@ -123,7 +132,7 @@ function doPost(e) {
       }
       case 'terminar': {
         if (est.fase !== 'jugando') return json({ ok: false, error: 'No hay ronda en marcha.' });
-        est.corte = Math.max(0, Date.now() - est.inicio);
+        est.corte = Math.max(0, efectivo(est, Date.now()));
         guardarEstado(est);
         break;
       }
@@ -178,7 +187,29 @@ function doPost(e) {
 
 /* ---------- estado ---------- */
 function estadoBase() {
-  return { fase: 'lobby', ronda: 1, total: TOTAL_RONDAS, maxSeg: 300, metas: { 1: { modo: 'nivel', valor: 3, por: 'sugerida' } }, resultados: {}, ajustes: {}, jugadores: [], corte: null };
+  return { fase: 'lobby', ronda: 1, total: TOTAL_RONDAS, maxSeg: 300, metas: { 1: { modo: 'nivel', valor: 3, por: 'sugerida' } }, resultados: {}, ajustes: {}, jugadores: [], corte: null, pausas: [], ritmo: 1, inv: false };
+}
+function enPausa(est) { const p = est.pausas || []; return p.length > 0 && p[p.length - 1].h == null; }
+// Tiempo de juego transcurrido (ms) descontando las pausas.
+function efectivo(est, t) {
+  let pausado = 0;
+  (est.pausas || []).forEach(function (x) { const h = x.h == null ? Infinity : x.h; if (t > x.d) pausado += Math.min(t, h) - x.d; });
+  return t - est.inicio - pausado;
+}
+function iniciarRonda(est, r) {
+  const ps = filas('participantes').sort(function (a, c) { return Number(a[2]) - Number(c[2]); }).slice(0, MAX_TRIPULANTES);
+  if (ps.length < 2) return 'Se necesitan al menos 2 tripulantes.';
+  if (!est.metas[r]) est.metas[r] = { modo: 'nivel', valor: 3, por: 'Facilitación' };
+  vaciarHoja('acciones');
+  est.ronda = r;
+  est.fase = 'jugando';
+  est.semilla = 1 + Math.floor(Math.random() * 2000000000);
+  est.inicio = Date.now() + 7000;
+  est.jugadores = ps.map(function (f) { return String(f[0]); });
+  est.corte = null;
+  est.pausas = [];
+  guardarEstado(est);
+  return null;
 }
 function leerEstado() {
   const f = buscarFila('estado', 'estado');

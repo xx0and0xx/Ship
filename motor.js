@@ -75,7 +75,8 @@
   }
 
   /* Instrucciones de toda la ronda hasta `hasta` ms (relativo al inicio). */
-  function instrucciones(semilla, ids, hasta) {
+  function instrucciones(semilla, ids, hasta, ritmo) {
+    const k = ritmo > 0 ? ritmo : 1;
     const pan = paneles(semilla, ids);
     const dueno = {}, ctl = {};
     const todos = [];
@@ -87,7 +88,7 @@
     ids.forEach(function (id, j) {
       let t = CFG.PRIMERA + j * CFG.ESCALON;
       while (t <= hasta) {
-        const nivel = nivelEn(t), dur = durEn(nivel);
+        const nivel = nivelEn(t), dur = Math.round(durEn(nivel) * k);
         lista.push({ p: id, j: j, ini: t, fin: t + dur, nivel: nivel });
         t += dur;
       }
@@ -137,7 +138,7 @@
    *  rel: ms desde el inicio (puede ser mayor que la duración);  tope: ms máximos de la ronda;
    *  corte: ms en que quien facilita terminó (o null).
    * Devuelve casco provisional, y si la ronda ya terminó (con la espera de la red) el resultado final. */
-  function evaluar(lista, acciones, rel, tope, corte) {
+  function evaluar(lista, acciones, rel, tope, corte, inv) {
     emparejar(lista, acciones);
     const limite = Math.min(tope, corte == null ? Infinity : corte);
 
@@ -155,6 +156,7 @@
       for (let i = 0; i < ev.length; i++) {
         if (ev[i].t > hasta) break;
         casco = ev[i].ok ? Math.min(CFG.CASCO, casco + CFG.CURA) : casco - CFG.DANO;
+        if (inv) { if (casco < 1) casco = 1; continue; }
         if (casco <= 0) { casco = 0; muerte = ev[i].t; break; }
       }
       return { casco: casco, muerte: muerte };
