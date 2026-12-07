@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Equipo espacial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Puente de mando de noche: casi negro azulado, cian para lo que se puede tocar, ámbar y rojo para el peligro */
+  --fondo:#070b17;
+  --panel:#0f1730;
+  --panel2:#16213f;
+  --borde:#273459;
+  --texto:#e9eefc;
+  --suave:#8d9bc4;
+  --cian:#5ee1ff;
+  --verde:#5ef0a8;
+  --ambar:#ffb454;
+  --rojo:#ff5d6c;
+  --display:'Chakra Petch','Trebuchet MS',system-ui,sans-serif;
+  --body:'Figtree','Segoe UI',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--fondo);color:var(--texto);font-family:var(--body);font-size:16px;line-height:1.45;
+  background-image:radial-gradient(1px 1px at 12% 18%,#fff8,transparent),radial-gradient(1px 1px at 78% 8%,#fff6,transparent),radial-gradient(1.5px 1.5px at 40% 62%,#fff5,transparent),radial-gradient(1px 1px at 90% 74%,#fff7,transparent),radial-gradient(1px 1px at 22% 88%,#fff5,transparent),radial-gradient(120% 80% at 50% -10%,#16265a66,transparent);
+  background-attachment:fixed}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cian);outline-offset:2px}
+.app{max-width:760px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px 40px;display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:.01em;line-height:1.1}
+h1{font-size:clamp(24px,5vw,32px);font-weight:700}
+h2{font-size:22px;font-weight:700}
+h3{font-size:15px;font-weight:600;color:var(--suave);text-transform:uppercase;letter-spacing:.08em}
+p{margin:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--borde);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:600;color:var(--suave)}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--suave)}
+.pill.vivo i{background:var(--verde);box-shadow:0 0 0 3px #5ef0a833}
+.pill.mal i{background:var(--rojo)}
+.aviso{background:#3a2a12;border:1px solid #7a5a22;color:#ffe3b3;border-radius:10px;padding:10px 14px;font-size:14px}
+.aviso[hidden],.aviso.nueva[hidden]{display:none}
+.aviso.nueva{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.card{background:var(--panel);border:1px solid var(--borde);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.btn{background:var(--panel2);border:1px solid var(--borde);border-radius:10px;padding:9px 14px;font-weight:600;font-size:15px;min-height:42px}
+.btn:hover:not(:disabled){border-color:var(--cian)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:var(--cian);border-color:var(--cian);color:#04121a;font-family:var(--display);font-size:17px;font-weight:700;letter-spacing:.02em}
+.btn.pri:hover:not(:disabled){filter:brightness(1.08)}
+.btn.chico{padding:4px 10px;min-height:32px;font-size:13px}
+.btn.peligro{background:transparent;border-color:#7b3340;color:#ff9aa5}
+input[type=text],textarea,select{background:#0a1226;border:1px solid var(--borde);border-radius:10px;padding:10px 12px;width:100%}
+textarea{min-height:84px;resize:vertical}
+label{font-size:14px;font-weight:600;color:var(--suave)}
+.suave{color:var(--suave);font-size:14px}
+.fac{border-style:dashed;border-color:#4b6a9a}
+.fac[hidden]{display:none}
+.fac h3{color:var(--cian)}
+
+/* tripulación */
+.tripu{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--borde);border-radius:99px;padding:5px 12px;font-weight:600;font-size:15px}
+.chip.yo{border-color:var(--cian);color:var(--cian)}
+.chip button{background:none;border:0;color:var(--suave);padding:0 0 0 2px;font-size:16px;line-height:1}
+
+/* meta */
+.seg{display:inline-flex;border:1px solid var(--borde);border-radius:10px;overflow:hidden}
+.seg button{background:transparent;border:0;padding:8px 14px;font-weight:600;font-size:15px;min-height:42px}
+.seg button[aria-pressed=true]{background:var(--cian);color:#04121a}
+.paso{display:inline-flex;align-items:center;gap:0;border:1px solid var(--borde);border-radius:10px;overflow:hidden}
+.paso button{background:var(--panel2);border:0;width:44px;min-height:42px;font-size:22px;font-weight:700}
+.paso output{min-width:96px;text-align:center;font-family:var(--display);font-size:22px;font-weight:700}
+.metaline{font-family:var(--display);font-size:20px;font-weight:600}
+.metaline b{color:var(--cian)}
+
+/* resultado */
+.veredicto{font-family:var(--display);font-size:26px;font-weight:700;line-height:1.1}
+.veredicto.si{color:var(--verde)} .veredicto.no{color:var(--ambar)}
+.cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cifra{background:var(--panel2);border-radius:10px;padding:10px;text-align:center}
+.cifra b{display:block;font-family:var(--display);font-size:26px;line-height:1.1}
+.cifra span{font-size:12px;color:var(--suave)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--borde);text-align:left}
+th{color:var(--suave);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.barras{display:flex;flex-direction:column;gap:8px}
+.barra-f{display:grid;grid-template-columns:78px 1fr 92px;gap:8px;align-items:center;font-size:14px}
+.barra-f .t{height:14px;background:var(--panel2);border-radius:7px;overflow:hidden;position:relative}
+.barra-f .t i{position:absolute;left:0;top:0;bottom:0;background:var(--cian);border-radius:7px}
+.barra-f .t em{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ambar)}
+
+/* juego */
+.hud{display:flex;flex-direction:column;gap:8px;position:sticky;top:0;z-index:5;background:linear-gradient(var(--fondo) 70%,transparent);padding:6px 0 10px}
+.hud-1{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dato{font-family:var(--display);font-weight:700;font-size:18px;display:flex;flex-direction:column;line-height:1.05}
+.dato small{font-family:var(--body);font-size:11px;color:var(--suave);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.reloj{font-family:var(--display);font-weight:700;font-size:34px;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.medidor{height:16px;background:var(--panel2);border-radius:8px;overflow:hidden;position:relative;border:1px solid var(--borde)}
+.medidor i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;transition:width .35s linear,background .3s}
+.medidor.casco i{background:var(--verde)}
+.medidor.casco.m i{background:var(--ambar)}
+.medidor.casco.p i{background:var(--rojo)}
+.medidor.meta i{background:var(--cian)}
+.medidor.meta.ok i{background:var(--verde)}
+.rotulo{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--suave);margin-bottom:3px}
+.golpe{animation:golpe .5s}
+@keyframes golpe{0%,100%{transform:none}20%{transform:translateX(-5px)}60%{transform:translateX(5px)}}
+.orden{background:var(--panel);border:2px solid var(--cian);border-radius:16px;padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;min-height:128px;justify-content:center}
+.orden .et{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--cian)}
+.orden .txt{font-family:var(--display);font-size:clamp(26px,7vw,36px);font-weight:700;line-height:1.1;text-wrap:balance}
+.orden .tiempo{height:10px;border-radius:5px;background:var(--panel2);overflow:hidden}
+.orden .tiempo i{display:block;height:100%;background:var(--cian);width:100%}
+.orden.apuro{border-color:var(--ambar)} .orden.apuro .tiempo i{background:var(--ambar)} .orden.apuro .et{color:var(--ambar)}
+.orden.critica{border-color:var(--rojo)} .orden.critica .tiempo i{background:var(--rojo)} .orden.critica .et{color:var(--rojo)}
+.orden.hecha{border-color:var(--verde)} .orden.hecha .et{color:var(--verde)} .orden.hecha .tiempo i{background:var(--verde)}
+.panel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ctl{background:var(--panel);border:1px solid var(--borde);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;justify-content:space-between;min-height:108px;transition:border-color .15s,background .15s}
+.ctl .nom{font-weight:700;font-size:16px;line-height:1.15}
+.ctl.ok{border-color:var(--verde);background:#0f2a26}
+.ctl .accion{background:var(--panel2);border:1px solid var(--borde);border-radius:12px;min-height:52px;font-family:var(--display);font-size:16px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.ctl .accion:active{transform:scale(.97)}
+.ctl.b .accion{background:var(--cian);border-color:var(--cian);color:#04121a}
+.ctl.i .accion[aria-pressed=true]{background:var(--ambar);border-color:var(--ambar);color:#201300}
+.ctl .tres{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ctl .tres button{background:var(--panel2);border:1px solid var(--borde);border-radius:10px;min-height:52px;font-family:var(--display);font-size:20px;font-weight:700}
+.ctl .tres button[aria-pressed=true]{background:var(--cian);border-color:var(--cian);color:#04121a}
+.velo{position:fixed;inset:0;background:#070b17e6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;z-index:20;padding:20px}
+.velo[hidden]{display:none}
+.velo .gran{font-family:var(--display);font-size:clamp(80px,28vw,160px);font-weight:700;line-height:1;color:var(--cian)}
+.velo .med{font-family:var(--display);font-size:28px;font-weight:700}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d2a52;border:1px solid var(--cian);padding:10px 16px;border-radius:10px;z-index:30;max-width:90vw;font-size:14px}
+.toast[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.golpe{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>Equipo espacial</h1>
+    <div class="fila"><span class="pill" id="p-nombre" hidden></span><span class="pill" id="p-conn"><i></i><span>Conectando</span></span></div>
+  </header>
+  <div class="aviso nueva" id="nueva" hidden>Hay una versión nueva del juego. <button class="btn chico" type="button" id="recargar">Recargar ahora</button></div>
+  <div class="aviso" id="sin-api" hidden>Falta conectar el juego con la hoja de Google. Pega la URL del Apps Script (termina en /exec) en la constante API_URL de index.html.</div>
+
+  <form class="card fac" id="login" hidden>
+    <h3>Modo facilitación</h3>
+    <div class="fila"><input type="password" id="l-clave" placeholder="Clave de facilitación" autocomplete="off" style="flex:1;min-width:180px"><button class="btn" type="submit">Entrar</button></div>
+  </form>
+  <section class="card fac" id="fac" hidden></section>
+
+  <main id="vista"></main>
+</div>
+<div class="velo" id="velo" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="motor.js"></script>
+<script>
+(function(){
+"use strict";
+const M=window.Motor;
+const $=s=>document.querySelector(s);
+const APP_VERSION='2026-12-07.1';
+const TOTAL=3;
+
+/* ===== CONFIGURACIÓN: pega aquí la URL de tu Apps Script (termina en /exec) ===== */
+const API_URL='';
+/* ================================================================================== */
+function apiUrl(){try{const q=new URLSearchParams(location.search).get('api');if(q&&/^https:\/\/script\.google\.com\//.test(q))return q;}catch(_){}return API_URL;}
+
+const S={api:false,clave:null,owner:false,me:null,offset:0,mejorRtt:Infinity,offsetEn:0,loaded:false,conn:'cargando',
+  estado:null,part:new Map(),acc:[],locales:[],
+  motor:null,motorKey:'',ui:{},cerrado:{},vistaKey:'',vistaSig:'',soloFacilitar:false,ultimoGolpe:0,ultimaFalla:0};
+
+function el(tag,props,...kids){
+  const n=document.createElement(tag);
+  for(const [k,v] of Object.entries(props||{})){
+    if(v===false||v==null) continue;
+    if(k==='class') n.className=v;
+    else if(k==='text') n.textContent=v;
+    else if(k.startsWith('on')) n.addEventListener(k.slice(2),v);
+    else if(k==='value') n.value=v;
+    else if(k==='disabled') n.disabled=!!v;
+    else n.setAttribute(k,v===true?'':String(v));
+  }
+  for(const c of kids.flat()){ if(c==null||c===false) continue; n.append(c instanceof Node?c:document.createTextNode(String(c))); }
+  return n;
+}
+function llenar(n,...kids){n.replaceChildren(...kids.flat().filter(k=>k!=null&&k!==false));}
+function mmss(ms){const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+let toastT=null;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;},4200);}
+function ahora(){return Date.now()+S.offset;}
+
+/* ---------- red ---------- */
+async function leer(){
+  const t0=Date.now();
+  const r=await fetch(apiUrl()+'?accion=leer&t='+t0,{cache:'no-store'});
+  const j=await r.json(); const t1=Date.now();
+  if(!j.ok) throw j;
+  if(typeof j.ahora==='number'){
+    const rtt=t1-t0, muestra=j.ahora-(t0+t1)/2;
+    if(rtt<=S.mejorRtt*1.15||t1-S.offsetEn>45000){S.offset=muestra;S.mejorRtt=Math.min(rtt,S.mejorRtt===Infinity?rtt:S.mejorRtt*1.5);S.offsetEn=t1;}
+  }
+  return j;
+}
+async function enviar(body,aplicarResp){
+  const r=await fetch(apiUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,id:S.me,clave:S.owner?S.clave:undefined})});
+  const j=await r.json();
+  if(!j.ok) throw j;
+  if(aplicarResp!==false&&j.datos) aplicar(j);
+  return j;
+}
+function aplicar(j){
+  const d=j.datos||{};
+  S.estado=d.estado&&typeof d.estado==='object'?d.estado:null;
+  S.part=new Map(Object.entries(d.participantes||{}).filter(([,v])=>v&&typeof v==='object'));
+  S.acc=Array.isArray(d.acciones)?d.acciones.filter(a=>Array.isArray(a)&&a.length>=4).map(a=>({id:a[0],ctrl:a[1],val:a[2],abs:a[3]})):[];
+  programar();
+}
+function errEscritura(e){
+  const c=e&&e.error;
+  if(c==='clave') toast('La clave de facilitación no es válida. Vuelve a entrar con #facilitar.');
+  else if(typeof c==='string'&&c) toast(c);
+  else toast('No se pudo guardar. Revisa tu conexión.');
+}
+async function sondeo(){
+  try{const j=await leer();aplicar(j);S.conn='ok';S.loaded=true;}
+  catch(_){S.conn=S.loaded?'mal':'cargando';}
+  programar();
+  const e=est();
+  setTimeout(sondeo,document.hidden?6000:(e.fase==='jugando'?1800:2500));
+}
+
+/* ---------- estado compartido ---------- */
+function num(x,d){return typeof x==='number'&&isFinite(x)?x:d;}
+function est(){
+  const e=S.estado||{};
+  return {
+    fase:['lobby','jugando','analisis'].includes(e.fase)?e.fase:'lobby',
+    ronda:Number.isInteger(e.ronda)&&e.ronda>=1?Math.min(TOTAL,e.ronda):1,
+    maxSeg:num(e.maxSeg,300),
+    metas:e.metas&&typeof e.metas==='object'?e.metas:{},
+    resultados:e.resultados&&typeof e.resultados==='object'?e.resultados:{},
+    ajustes:e.ajustes&&typeof e.ajustes==='object'?e.ajustes:{},
+    jugadores:Array.isArray(e.jugadores)?e.jugadores.filter(x=>typeof x==='string'):[],
+    semilla:num(e.semilla,0),inicio:num(e.inicio,0),corte:typeof e.corte==='number'?e.corte:null
+  };
+}
+function metaDe(r){
+  const m=est().metas[r];
+  if(m&&(m.modo==='nivel'||m.modo==='tiempo')&&isFinite(m.valor)) return {modo:m.modo,valor:Math.round(m.valor),por:String(m.por||'')};
+  return {modo:'nivel',valor:3,por:''};
+}
+function metaTxt(m){return m.modo==='tiempo'?'resistir '+mmss(m.valor*1000):'llegar al nivel '+m.valor;}
+function nombreDe(id){const p=S.part.get(id);return p&&p.nombre?String(p.nombre).slice(0,30):'Tripulante';}
+function sentado(){return S.part.has(S.me);}
+function tripulantes(){return [...S.part.entries()].map(([id,d])=>({id,nombre:nombreDe(id),orden:num(d.orden,0)})).sort((a,b)=>a.orden-b.orden);}
+
+/* ---------- motor de la ronda ---------- */
+function motorActual(){
+  const e=est();
+  if(e.fase!=='jugando'||!e.jugadores.length||!e.semilla) return null;
+  const key=[e.ronda,e.semilla,e.jugadores.join(),e.maxSeg].join('|');
+  if(S.motorKey!==key){
+    S.motor=M.instrucciones(e.semilla,e.jugadores,e.maxSeg*1000+20000);
+    S.motorKey=key;S.locales=[];S.ui={};S.juegoDom=null;
+  }
+  return S.motor;
+}
+function accionesRel(e){
+  const out=S.acc.map(a=>({id:a.id,ctrl:a.ctrl,val:a.val,ts:a.abs-e.inicio}));
+  return out.concat(S.locales);
+}
+
+/* ---------- facilitación ---------- */
+async function verificarClave(c){
+  try{const r=await fetch(apiUrl()+'?accion=verificar&clave='+encodeURIComponent(c),{cache:'no-store'});const j=await r.json();return !!(j&&j.ok);}catch(_){return false;}
+}
+function renderLogin(){$('#login').hidden=!(S.api&&location.hash==='#facilitar'&&!S.owner);}
+$('#login').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const c=$('#l-clave').value;if(!c) return;
+  if(await verificarClave(c)){S.clave=c;S.owner=true;try{sessionStorage.setItem('ship-clave',c);}catch(_){} toast('Modo facilitación activado.');renderLogin();programar();}
+  else toast('Esa clave no coincide con la del Apps Script.');
+});
+window.addEventListener('hashchange',renderLogin);
+
+function accion(body,antes){
+  if(antes) antes();
+  programar();
+  return enviar(body).catch(errEscritura);
+}
+function renderFac(){
+  const f=$('#fac');
+  if(!S.owner){f.hidden=true;return;}
+  f.hidden=false;
+  const e=est();
+  const sig=JSON.stringify([e.fase,e.ronda,e.maxSeg,[...S.part.keys()],S.part.size]);
+  if(f.dataset.sig===sig) return;
+  f.dataset.sig=sig;
+  const sigRonda=e.fase==='analisis'?e.ronda+1:e.ronda;
+  const items=[el('h3',{text:'Facilitación'})];
+  const f1=el('div',{class:'fila'});
+  if(e.fase==='lobby'||(e.fase==='analisis'&&e.ronda<TOTAL)){
+    f1.append(el('button',{class:'btn pri',type:'button',disabled:S.part.size<2,text:'Despegar ronda '+sigRonda,onclick:()=>accion({accion:'despegar'})}));
+    if(S.part.size<2) f1.append(el('span',{class:'suave',text:'Se necesitan al menos 2 tripulantes.'}));
+  }
+  if(e.fase==='jugando') f1.append(el('button',{class:'btn',type:'button',text:'Terminar ronda ahora',onclick:()=>{if(confirm('¿Terminar la ronda ahora? Se contará lo logrado hasta este momento.'))accion({accion:'terminar'});}}));
+  items.push(f1);
+  if(e.fase!=='jugando'){
+    const sel=el('select',{'aria-label':'Duración máxima de cada ronda',style:'width:auto',onchange:ev=>accion({accion:'config',maxSeg:Number(ev.target.value)})},
+      [180,240,300,360].map(s=>el('option',{value:s,selected:s===e.maxSeg,text:(s/60)+' min'})));
+    items.push(el('div',{class:'fila'},el('label',{text:'Duración máxima de la ronda'}),sel));
+  }
+  items.push(el('div',{class:'fila'},
+    el('button',{class:'btn peligro chico',type:'button',text:'Reiniciar partida',onclick:()=>{if(confirm('¿Reiniciar la partida? Se borran metas y resultados; la tripulación se queda.'))accion({accion:'reiniciar',todo:false},()=>{S.cerrado={};});}}),
+    el('button',{class:'btn peligro chico',type:'button',text:'Vaciar tripulación',onclick:()=>{if(confirm('¿Sacar a todos de la nave y reiniciar?'))accion({accion:'reiniciar',todo:true},()=>{S.cerrado={};});}})));
+  llenar(f,items);
+}
+
+/* ---------- vistas ---------- */
+function mostrar(vista,sig,build){
+  const cont=$('#vista');
+  const act=document.activeElement;
+  if(S.vistaKey===vista&&S.vistaSig===sig) return;
+  if(S.vistaKey===vista&&act&&act.tagName==='TEXTAREA'&&cont.contains(act)&&vista==='puente') return; // no pisar lo que se está escribiendo
+  S.vistaKey=vista;S.vistaSig=sig;
+  const n=build();
+  llenar(cont,n);
+}
+let progT=null;
+function programar(){if(progT) return;progT=setTimeout(()=>{progT=null;render();},60);}
+
+function render(){
+  const c=S.conn;
+  const pc=$('#p-conn');pc.className='pill '+(c==='ok'?'vivo':c==='mal'?'mal':'');
+  pc.lastChild.textContent=c==='ok'?'Conectado':c==='mal'?'Conexión inestable':'Conectando';
+  const pn=$('#p-nombre');pn.hidden=!sentado();if(sentado()) pn.textContent=nombreDe(S.me);
+  $('#sin-api').hidden=!!apiUrl();
+  renderFac();
+  if(!S.loaded){mostrar('cargando','x',()=>el('div',{class:'card'},el('p',{text:'Conectando con la nave…'})));return;}
+  const e=est();
+  if(e.fase==='jugando'){
+    if(motorActual()&&(e.jugadores.includes(S.me)||S.owner)){vistaJuego();return;}
+    mostrar('espera','e'+e.ronda,()=>el('div',{class:'card'},el('h2',{text:'Hay una ronda en marcha'}),el('p',{class:'suave',text:'Cuando termine, podrás subir a la nave y entrar en la siguiente ronda.'})));
+    return;
+  }
+  $('#velo').hidden=true;
+  if(!sentado()&&!S.soloFacilitar){vistaUnirse();return;}
+  vistaPuente(e);
+}
+
+function vistaUnirse(){
+  mostrar('unirse','u',()=>{
+    const inp=el('input',{type:'text',maxlength:'30',placeholder:'Tu nombre',autocomplete:'given-name','aria-label':'Tu nombre'});
+    const enviarNombre=()=>{const n=inp.value.trim();if(!n) return inp.focus();enviar({accion:'unirse',nombre:n}).catch(errEscritura);};
+    inp.addEventListener('keydown',ev=>{if(ev.key==='Enter')enviarNombre();});
+    return el('div',{class:'card'},
+      el('h2',{text:'Sube a la nave'}),
+      el('p',{class:'suave',text:'Nadie puede manejar la nave solo: cada persona ve un panel distinto y las órdenes de tu pantalla las cumple un compañero. Se juega hablando por Meet.'}),
+      inp,
+      el('div',{class:'fila'},el('button',{class:'btn pri',type:'button',text:'Entrar',onclick:enviarNombre}),
+        S.owner?el('button',{class:'btn',type:'button',text:'Solo voy a facilitar',onclick:()=>{S.soloFacilitar=true;programar();}}):null));
+  });
+}
+
+function editorMeta(r,editable){
+  const e=est(),m=metaDe(r),lim=M.limitesMeta(e.maxSeg);
+  const enviarMeta=(modo,valor)=>{
+    const nuevo={modo,valor,por:S.owner&&!sentado()?'Facilitación':nombreDe(S.me)};
+    accion({accion:'meta',modo,valor},()=>{if(S.estado){S.estado.metas=S.estado.metas||{};S.estado.metas[r]=nuevo;}});
+  };
+  const paso=m.modo==='tiempo'?30:1;
+  const min=m.modo==='tiempo'?30:2, max=m.modo==='tiempo'?lim.tiempoMax:lim.nivelMax;
+  const ajusta=d=>enviarMeta(m.modo,Math.min(max,Math.max(min,m.valor+d*paso)));
+  const cambiaModo=modo=>{if(modo===m.modo) return;enviarMeta(modo,modo==='tiempo'?120:3);};
+  if(!editable) return el('p',{class:'metaline'},'Meta: ',el('b',{text:metaTxt(m)}));
+  return el('div',{style:'display:flex;flex-direction:column;gap:10px'},
+    el('div',{class:'fila'},
+      el('div',{class:'seg',role:'group','aria-label':'Tipo de meta'},
+        el('button',{type:'button','aria-pressed':String(m.modo==='nivel'),text:'Por nivel',onclick:()=>cambiaModo('nivel')}),
+        el('button',{type:'button','aria-pressed':String(m.modo==='tiempo'),text:'Por tiempo',onclick:()=>cambiaModo('tiempo')})),
+      el('div',{class:'paso',role:'group','aria-label':'Valor de la meta'},
+        el('button',{type:'button','aria-label':'Menos',text:'−',onclick:()=>ajusta(-1)}),
+        el('output',{text:m.modo==='tiempo'?mmss(m.valor*1000):'Nivel '+m.valor}),
+        el('button',{type:'button','aria-label':'Más',text:'+',onclick:()=>ajusta(1)}))),
+    el('p',{class:'suave',text:m.modo==='tiempo'?'El equipo gana si la nave aguanta este tiempo sin que el casco llegue a cero.':'El equipo gana si la nave llega a este nivel antes de que el casco llegue a cero. Cada 45 segundos sube un nivel.'}),
+    m.por&&m.por!=='sugerida'?el('p',{class:'suave',text:'Última edición: '+m.por}):null);
+}
+
+function vistaPuente(e){
+  const trip=tripulantes();
+  const sig=JSON.stringify([e.fase,e.ronda,e.metas,e.resultados,e.ajustes,e.maxSeg,trip.map(t=>[t.id,t.nombre]),S.owner,S.me]);
+  mostrar('puente',sig,()=>{
+    const cont=[];
+    const puedeEditar=sentado()||S.owner;
+    const lista=el('div',{class:'tripu'},trip.map(t=>el('span',{class:'chip'+(t.id===S.me?' yo':'')},t.nombre,
+      S.owner?el('button',{type:'button','aria-label':'Quitar a '+t.nombre,text:'×',onclick:()=>{if(confirm('¿Sacar a '+t.nombre+' de la nave?'))accion({accion:'quitar',quitarId:t.id});}}):null)));
+    if(e.fase==='lobby'){
+      cont.push(el('div',{class:'card'},el('h2',{text:'Misión: sobrevivir 3 rondas'}),
+        el('p',{text:'Cada persona tiene un panel con controles de nombres raros. Arriba verás una orden, pero casi nunca es para tu panel: díctasela por Meet al compañero que tiene ese control. Si una orden vence, el casco se daña.'}),
+        el('p',{class:'suave',text:'Entre ronda y ronda analizan qué pasó, ajustan su estrategia y suben (o no) la meta.'})));
+      cont.push(el('div',{class:'card'},el('h3',{text:'Tripulación ('+trip.length+'/'+M.MAX_JUGADORES+')'}),lista));
+      cont.push(el('div',{class:'card'},el('h3',{text:'Meta de la ronda 1'}),editorMeta(1,puedeEditar),
+        el('p',{class:'suave',text:S.owner?'Cuando la meta esté acordada, pulsa «Despegar» en la barra de facilitación.':'Acuerden la meta como equipo; facilitación dará el despegue.'})));
+      return cont;
+    }
+    // análisis
+    const r=e.ronda,res=e.resultados[r],m=metaDe(r);
+    cont.push(vistaResultado(r,res,m));
+    if(res){
+      cont.push(el('div',{class:'card'},el('h3',{text:'Cómo le fue a cada tripulante'}),tablaJugadores(res)));
+    }
+    cont.push(el('div',{class:'card'},el('h3',{text:'Análisis del equipo'}),
+      el('p',{text:'¿Qué hicimos bien? ¿Qué se nos complicó? ¿Qué vamos a ajustar en la próxima ronda?'}),
+      (()=>{
+        const ta=el('textarea',{maxlength:'400',placeholder:'Nuestro ajuste para la próxima ronda…','aria-label':'Ajuste del equipo',disabled:!puedeEditar,value:e.ajustes[r]||''});
+        let t=null;const guardar=()=>{clearTimeout(t);if(ta.value!==(est().ajustes[r]||'')) enviar({accion:'ajuste',texto:ta.value}).catch(errEscritura);};
+        ta.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(guardar,900);});
+        ta.addEventListener('blur',guardar);
+        return ta;
+      })()));
+    if(r<TOTAL){
+      cont.push(el('div',{class:'card'},el('h3',{text:'Meta de la ronda '+(r+1)}),editorMeta(r+1,puedeEditar),
+        el('p',{class:'suave',text:S.owner?'Cuando estén listos, pulsa «Despegar ronda '+(r+1)+'».':'Facilitación dará el despegue de la ronda '+(r+1)+'.'})));
+    }else{
+      cont.push(resumenFinal(e));
+    }
+    cont.push(el('div',{class:'card'},el('h3',{text:'Tripulación'}),lista));
+    return cont;
+  });
+}
+
+function vistaResultado(r,res,m){
+  if(!res) return el('div',{class:'card'},el('h2',{text:'Ronda '+r+' terminada'}),el('p',{class:'suave',text:'Calculando resultados…'}));
+  const logro=M.metaLograda(m,res);
+  const causa=res.causa==='casco'?'El casco se rompió.':res.causa==='corte'?'Facilitación terminó la ronda.':'Llegaron al tiempo máximo de la ronda.';
+  const pct=res.rec?Math.round(100*res.cum/res.rec):0;
+  return el('div',{class:'card'},
+    el('h3',{text:'Ronda '+r+' de '+TOTAL}),
+    el('div',{class:'veredicto '+(logro?'si':'no'),text:logro?'Meta alcanzada':'Meta no alcanzada'}),
+    el('p',{class:'suave',text:'Meta: '+metaTxt(m)+'. '+causa}),
+    el('div',{class:'cifras'},
+      el('div',{class:'cifra'},el('b',{text:String(res.nivel)}),el('span',{text:'Nivel alcanzado'})),
+      el('div',{class:'cifra'},el('b',{text:mmss(res.fin)}),el('span',{text:'Tiempo resistido'})),
+      el('div',{class:'cifra'},el('b',{text:pct+'%'}),el('span',{text:'Órdenes cumplidas ('+res.cum+'/'+res.rec+')'}))));
+}
+function tablaJugadores(res){
+  const filas=Object.entries(res.por||{}).map(([id,v])=>({id,rec:num(v.rec,0),cum:num(v.cum,0),ayu:num(v.ayu,0)})).sort((a,b)=>b.cum-a.cum);
+  return el('table',null,
+    el('thead',null,el('tr',null,el('th',{text:'Tripulante'}),el('th',{class:'n',text:'Sus órdenes cumplidas'}),el('th',{class:'n',text:'Controles que accionó'}))),
+    el('tbody',null,filas.map(f=>el('tr',null,el('td',{text:nombreDe(f.id)}),el('td',{class:'n',text:f.cum+'/'+f.rec}),el('td',{class:'n',text:String(f.ayu)})))));
+}
+function resumenFinal(e){
+  const rondas=[];
+  for(let r=1;r<=TOTAL;r++){const res=e.resultados[r];if(res) rondas.push({r,res,m:metaDe(r),aj:e.ajustes[r]||''});}
+  const maxSegVista=Math.max(60,...rondas.map(x=>x.res.fin/1000),e.maxSeg);
+  const logradas=rondas.filter(x=>M.metaLograda(x.m,x.res)).length;
+  const barras=rondas.map(x=>{
+    const meta=x.m.modo==='tiempo'?x.m.valor:M.tiempoDeNivel(x.m.valor)/1000;
+    return el('div',{class:'barra-f'},el('span',{text:'Ronda '+x.r}),
+      el('div',{class:'t'},el('i',{style:'width:'+Math.min(100,100*x.res.fin/1000/maxSegVista)+'%'}),el('em',{style:'left:'+Math.min(99,100*meta/maxSegVista)+'%'})),
+      el('span',{class:'suave',text:mmss(x.res.fin)+' · niv. '+x.res.nivel}));
+  });
+  const texto=['Equipo espacial · resumen de la misión',
+    ...rondas.map(x=>'Ronda '+x.r+': meta '+metaTxt(x.m)+' → nivel '+x.res.nivel+', '+mmss(x.res.fin)+', órdenes '+x.res.cum+'/'+x.res.rec+(M.metaLograda(x.m,x.res)?' (meta alcanzada)':' (meta no alcanzada)')+(x.aj?'\n   Ajuste: '+x.aj:'')),
+    'Metas alcanzadas: '+logradas+' de '+rondas.length].join('\n');
+  return el('div',{class:'card'},el('h2',{text:'Resumen de la misión'}),
+    el('p',{text:'Metas alcanzadas: '+logradas+' de '+rondas.length+'.'}),
+    el('div',{class:'barras'},barras),
+    el('p',{class:'suave',text:'La barra muestra cuánto resistieron; la marca ámbar es la meta de esa ronda.'}),
+    rondas.some(x=>x.aj)?el('div',null,el('h3',{text:'Ajustes que fueron probando'}),rondas.filter(x=>x.aj).map(x=>el('p',{text:'Ronda '+x.r+': '+x.aj}))):null,
+    el('button',{class:'btn',type:'button',text:'Copiar resumen',onclick:()=>{(navigator.clipboard?navigator.clipboard.writeText(texto):Promise.reject()).then(()=>toast('Resumen copiado.'),()=>toast('No se pudo copiar. Selecciona el texto manualmente.'));}}));
+}
+
+/* ---------- juego ---------- */
+function vistaJuego(){
+  const e=est(),mot=S.motor;
+  const key=S.motorKey+'|'+(S.owner&&!e.jugadores.includes(S.me)?'obs':'jug');
+  if(S.vistaKey!=='juego'||S.vistaSig!==key){
+    S.vistaKey='juego';S.vistaSig=key;
+    construirJuego(e,mot,key.endsWith('obs'));
+  }
+  tick();
+}
+function construirJuego(e,mot,obs){
+  const d={};
+  d.rom=el('span',{text:'Ronda '+e.ronda+' de '+TOTAL});
+  d.niv=el('b',{text:'1'});d.reloj=el('div',{class:'reloj',text:'0:00'});
+  d.cascoI=el('i');d.cascoT=el('span',{text:'100%'});
+  d.cascoM=el('div',{class:'medidor casco',role:'progressbar','aria-label':'Casco de la nave'},d.cascoI);
+  d.metaI=el('i');d.metaT=el('span');
+  d.metaM=el('div',{class:'medidor meta'},d.metaI);
+  d.hud=el('div',{class:'hud'},
+    el('div',{class:'hud-1'},el('div',{class:'dato'},el('small',{text:'Ronda'}),el('span',{text:e.ronda+' / '+TOTAL})),
+      el('div',{class:'dato'},el('small',{text:'Nivel'}),d.niv),d.reloj),
+    el('div',null,el('div',{class:'rotulo'},el('span',{text:'Casco'}),d.cascoT),d.cascoM),
+    el('div',null,el('div',{class:'rotulo'},el('span',{text:'Meta: '+metaTxt(metaDe(e.ronda))}),d.metaT),d.metaM));
+  const partes=[d.hud];
+  if(!obs){
+    d.ordEt=el('div',{class:'et',text:'Orden para ti'});d.ordTx=el('div',{class:'txt',text:'Prepárate…'});d.ordI=el('i');
+    d.ord=el('div',{class:'orden',role:'status','aria-live':'polite'},d.ordEt,d.ordTx,el('div',{class:'tiempo'},d.ordI));
+    const panel=el('div',{class:'panel'});
+    d.ctl={};
+    (S.motor.paneles[S.me]||[]).forEach(c=>{
+      const nodo=el('div',{class:'ctl '+c.tipo},el('div',{class:'nom',text:c.nombre}));
+      if(c.tipo==='b'){
+        nodo.append(el('button',{class:'accion',type:'button',text:'Presionar',onclick:()=>pulsar(c,'b')}));
+      }else if(c.tipo==='i'){
+        const b=el('button',{class:'accion',type:'button','aria-pressed':'false',text:'Apagado',onclick:()=>{
+          const on=!S.ui[c.id];S.ui[c.id]=on;b.setAttribute('aria-pressed',String(on));b.textContent=on?'Encendido':'Apagado';pulsar(c,'x');}});
+        nodo.append(b);
+      }else{
+        const btns=[1,2,3].map(v=>el('button',{type:'button','aria-pressed':'false',text:String(v),'aria-label':c.nombre+' en '+v,onclick:()=>{
+          S.ui[c.id]=v;btns.forEach((x,i)=>x.setAttribute('aria-pressed',String(i+1===v)));pulsar(c,String(v));}}));
+        nodo.append(el('div',{class:'tres'},btns));
+      }
+      d.ctl[c.id]=nodo;panel.append(nodo);
+    });
+    partes.push(d.ord,panel);
+  }else{
+    partes.push(el('div',{class:'card'},el('h2',{text:'Ronda en curso'}),el('p',{class:'suave',text:'Estás viendo la ronda como facilitación. Usa «Terminar ronda ahora» si necesitas cortarla.'})));
+  }
+  S.juegoDom=d;
+  llenar($('#vista'),partes);
+}
+function pulsar(c,val){
+  const e=est(),mot=S.motor;if(!mot) return;
+  const t=ahora(),rel=t-e.inicio;
+  const nodo=S.juegoDom&&S.juegoDom.ctl[c.id];
+  if(navigator.vibrate) try{navigator.vibrate(12);}catch(_){}
+  const acc=accionesRel(e);
+  M.emparejar(mot.lista,acc);
+  const s=mot.lista.find(x=>x.dueno===S.me&&x.ctrl===c.id&&String(x.val)===String(val)&&x.hecho==null&&rel>=x.ini-M.CFG.TOLERANCIA&&rel<=x.fin);
+  if(!s) return;
+  S.locales.push({id:S.me,ctrl:c.id,val:String(val),ts:rel});
+  if(nodo){nodo.classList.add('ok');setTimeout(()=>nodo.classList.remove('ok'),700);}
+  const intentar=n=>enviar({accion:'hecho',ctrl:c.id,val:String(val),t:t},false).catch(()=>{if(n<3) setTimeout(()=>intentar(n+1),1000);});
+  intentar(0);
+}
+function tick(){
+  const e=est(),mot=S.motor,d=S.juegoDom;
+  if(e.fase!=='jugando'||!mot||!d) return;
+  const velo=$('#velo');
+  const rel=ahora()-e.inicio;
+  if(rel<0){
+    velo.hidden=false;
+    const n=Math.ceil(-rel/1000);
+    llenar(velo,el('div',{class:'med',text:'Ronda '+e.ronda+' · Meta: '+metaTxt(metaDe(e.ronda))}),el('div',{class:'gran',text:String(n)}),el('div',{class:'suave',text:'Habla con tu equipo: cada orden la cumple otra persona.'}));
+    return;
+  }
+  const tope=e.maxSeg*1000;
+  const r=M.evaluar(mot.lista,accionesRel(e),rel,tope,e.corte);
+  const m=metaDe(e.ronda);
+  const lim=Math.min(rel,r.fin==null?rel:r.fin);
+  // velo de arranque / cierre
+  if(r.res){
+    velo.hidden=false;
+    llenar(velo,el('div',{class:'med',text:r.res.causa==='casco'?'El casco se rompió':'Fin de la ronda'}),el('div',{class:'suave',text:'Calculando resultados…'}));
+    cerrar(e,r.res);
+  }else if(rel<1200&&rel>=0){
+    velo.hidden=false;llenar(velo,el('div',{class:'gran',text:'¡Ya!'}));
+  }else velo.hidden=true;
+  // HUD
+  const nivel=M.nivelEn(lim);
+  d.niv.textContent=String(nivel);
+  d.reloj.textContent=mmss(lim);
+  const casco=Math.max(0,Math.min(100,r.casco));
+  d.cascoI.style.width=casco+'%';d.cascoT.textContent=casco+'%';
+  d.cascoM.className='medidor casco'+(casco<=25?' p':casco<=50?' m':'');
+  d.cascoM.setAttribute('aria-valuenow',String(casco));
+  if(casco<(S.ultimoCasco==null?100:S.ultimoCasco)){d.hud.classList.remove('golpe');void d.hud.offsetWidth;d.hud.classList.add('golpe');}
+  S.ultimoCasco=casco;
+  const objetivo=m.modo==='tiempo'?m.valor*1000:M.tiempoDeNivel(m.valor);
+  const prog=Math.min(1,lim/Math.max(1,objetivo));
+  d.metaI.style.width=(prog*100)+'%';
+  const lograda=lim>=objetivo&&objetivo>0;
+  d.metaM.className='medidor meta'+(lograda?' ok':'');
+  d.metaT.textContent=lograda?'Meta alcanzada. Sigan resistiendo':(m.modo==='tiempo'?mmss(lim)+' de '+mmss(objetivo):'Nivel '+nivel+' de '+m.valor);
+  // orden propia
+  if(d.ord){
+    const s=mot.lista.find(x=>x.p===S.me&&rel>=x.ini&&rel<x.fin);
+    if(!s){d.ordEt.textContent='Orden para ti';d.ordTx.textContent='Prepárate…';d.ordI.style.width='100%';d.ord.className='orden';}
+    else{
+      const resto=1-(rel-s.ini)/(s.fin-s.ini);
+      d.ordI.style.width=(resto*100)+'%';
+      if(s.hecho!=null){d.ord.className='orden hecha';d.ordEt.textContent='Cumplida';d.ordTx.textContent='Bien. Espera la siguiente orden.';}
+      else{
+        d.ord.className='orden'+(resto<.2?' critica':resto<.45?' apuro':'');
+        d.ordEt.textContent='Orden para ti · díctasela a quien la tenga';
+        d.ordTx.textContent=s.texto;
+      }
+    }
+  }
+}
+let enviandoCierre=null;
+function cerrar(e,res){
+  const k=S.motorKey;
+  if(S.cerrado[k]||!e.jugadores.includes(S.me)) return;
+  S.cerrado[k]=true;
+  const turno=Math.max(0,e.jugadores.indexOf(S.me))*600;
+  setTimeout(()=>{
+    if(est().fase!=='jugando'||S.motorKey!==k) return;
+    enviar({accion:'cerrar',ronda:e.ronda,res}).catch(()=>{setTimeout(()=>{S.cerrado[k]=false;},3000);});
+  },turno);
+}
+setInterval(()=>{if(S.estado&&est().fase==='jugando') tick();},150);
+
+/* ---------- arranque ---------- */
+function idLocal(){
+  try{let v=localStorage.getItem('ship-id');if(!v){v=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9_-]/g,'');localStorage.setItem('ship-id',v);}return v;}
+  catch(_){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+}
+async function revisarVersion(){
+  if(location.protocol==='file:') return;
+  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION) $('#nueva').hidden=false;}catch(_){}
+}
+$('#recargar').addEventListener('click',()=>{location.replace(location.pathname+'?v='+Date.now()+location.hash);});
+async function iniciar(){
+  S.me=idLocal();
+  if(!apiUrl()){render();return;}
+  S.api=true;
+  try{const c=sessionStorage.getItem('ship-clave');if(c&&await verificarClave(c)){S.clave=c;S.owner=true;}}catch(_){}
+  renderLogin();
+  render();
+  sondeo();
+}
+setTimeout(revisarVersion,8000);setInterval(revisarVersion,60000);
+iniciar();
+})();
+</script>
+</body>
+</html>
